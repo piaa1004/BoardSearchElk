@@ -1,8 +1,40 @@
 # BoardSearchElk
 
 게시판 서비스의 글을 **CDC(Change Data Capture)** 로 잡아 Elasticsearch에 옮기고, 검색 서비스가 Elasticsearch에서 전문 검색을 하도록 나눈 예제입니다.
-
 게시판 서비스는 PostgreSQL에 글을 쓰기만 하고 검색 쪽을 전혀 모릅니다. 검색 인덱스는 DB의 변경 로그(WAL)를 따라 자동으로 갱신됩니다.
+
+![Java](https://img.shields.io/badge/Java-17-007396?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)
+![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20?logo=apachekafka&logoColor=white)
+![Debezium](https://img.shields.io/badge/Debezium-2.1-91D443)
+![Elasticsearch](https://img.shields.io/badge/Elasticsearch-7.17-005571?logo=elasticsearch&logoColor=white)
+![Logstash](https://img.shields.io/badge/Logstash-005571?logo=logstash&logoColor=white)
+![Kibana](https://img.shields.io/badge/Kibana-005571?logo=kibana&logoColor=white)
+![Gradle](https://img.shields.io/badge/Gradle-02303A?logo=gradle&logoColor=white)
+
+> 2026년 3월에 만들었습니다. 저장소 이름의 ELK는 Elasticsearch · Logstash · Kibana입니다.
+
+<br>
+
+## 목차
+
+- [한눈에 보기](#한눈에-보기)
+- [왜 CDC인가](#왜-cdc인가)
+- [구성 요소](#구성-요소)
+- [기술 스택](#기술-스택)
+- [실행 방법](#실행-방법)
+- [API](#api)
+
+<br>
+
+## 한눈에 보기
+
+<p align="center">
+  <img src="docs/images/overview.png" alt="쓰기: board-service → PostgreSQL WAL → Debezium → Kafka(cdc.public.posts) → Logstash → Elasticsearch(posts) / 읽기: search-service → Elasticsearch, Kibana" width="100%">
+</p>
+
+<br>
 
 ## 왜 CDC인가
 
@@ -14,13 +46,9 @@
 
 CDC를 쓰면 **DB에 커밋된 변경만** WAL을 통해 흘러가므로, 검색 인덱스는 DB를 기준으로 결국 같아집니다(최종 일관성). 게시판 서비스는 DB에만 쓰면 되고, 검색 쪽 구성은 게시판 코드와 상관없이 바꿀 수 있습니다.
 
-## 구조
+<br>
 
-<img src="images/arch1.png" width="600" alt="쓰기 흐름: board-service → PostgreSQL WAL → Debezium → Kafka → Logstash → Elasticsearch">
-
-<img src="images/arch2.png" width="600" alt="검색 흐름: 클라이언트 → search-service → Elasticsearch">
-
-> 그림의 토픽과 인덱스 이름은 설계 단계의 이름입니다. 실제 코드에서는 토픽이 `cdc.public.posts`, 인덱스가 `posts`입니다.
+## 구성 요소
 
 1. **board-service** (Spring Boot, JPA): 게시글 CRUD API. PostgreSQL의 `posts` 테이블에 씁니다.
 2. **PostgreSQL**: `wal_level=logical`로 띄워 변경 로그를 외부에서 읽을 수 있게 합니다.
@@ -30,6 +58,8 @@ CDC를 쓰면 **DB에 커밋된 변경만** WAL을 통해 흘러가므로, 검�
 6. **search-service** (Spring Data Elasticsearch): 제목·내용·작성자에서 키워드를 찾는 검색 API.
 7. **Kibana**: 인덱스 내용을 눈으로 확인할 때 씁니다.
 
+<br>
+
 ## 기술 스택
 
 | 구분 | 사용 기술 |
@@ -38,6 +68,8 @@ CDC를 쓰면 **DB에 커밋된 변경만** WAL을 통해 흘러가므로, 검�
 | 이미지 빌드 | Jib (Dockerfile 없이 로컬 Docker에 이미지 생성) |
 | 데이터 | PostgreSQL 15, Kafka 7.3 (Confluent), Debezium 2.1 |
 | 검색 | Elasticsearch 7.17, Logstash 7.17, Kibana 7.17 |
+
+<br>
 
 ## 실행 방법
 
@@ -97,6 +129,8 @@ curl "localhost:8089/api/search?keyword=Debezium"
 ```
 
 글을 수정하거나 삭제한 뒤 다시 검색하면, 검색 결과에도 그대로 반영되는 것을 볼 수 있습니다. Kibana(`localhost:5601`)에서 `posts` 인덱스를 직접 볼 수도 있습니다.
+
+<br>
 
 ## API
 
